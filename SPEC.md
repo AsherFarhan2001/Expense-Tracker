@@ -17,6 +17,7 @@ Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expen
 > - 2026-11-21: before tracking starts, the calendar shows **today's month** so today is always highlighted on the home page; categories on the month page can be **collapsed and expanded** (story 12).
 > - 2026-11-25: deployed. Neon was created from Vercel's Storage tab (one `main` branch); local development stays on PGlite, so there is no Neon `dev` branch. The Vercel project's Framework Preset must be **Next.js** (it was auto-set to "Other" because the repo held only a README at import).
 > - 2026-11-25: the app is an **installable web app (PWA)** (story 13): web app manifest, app icons generated from the logo, iPhone home-screen title. No service worker and no offline mode: the data lives in Neon, so the app needs a connection anyway.
+> - 2026-11-28: new **Shopping** tab (story 14): one shopping list per trip (e.g. _Pakistan · March 2027_) recording what was bought, its price in PKR or QAR and an optional note. Trip shopping is **separate from monthly expenses**: it never appears in month totals, history, analysis or search. Two new tables: `trips` and `purchases`.
 
 ## 1. Objective
 
@@ -68,6 +69,11 @@ A personal web app to record and review monthly spending while living in Qatar, 
     - The icon is the logo (maroon tile with the serrated white band) at the sizes phones and desktops expect, including an Android "maskable" version that survives circle/squircle cropping and a 180 px iPhone icon.
     - The install files (manifest and icons) load **without the PIN**, so a locked phone can still install it; every page stays behind the PIN.
     - Updates arrive with each deploy; there is no store and no offline mode.
+14. **Trip shopping** — A _Shopping_ tab (in the main navigation) keeps a shopping record for each visit, e.g. to Pakistan:
+    - **Trips**: create one with a name (default "Pakistan") and the month of the visit (any month, past or future). The Shopping page lists trips newest month first, each with its number of items and total. A trip can be renamed or moved to another month, and deleted permanently after a confirmation that shows how many items and how much money it removes.
+    - **Items**: in a trip, record what you bought, the price paid in **PKR or QAR** (chosen per item; starts with the currency of the trip's last item, PKR for the first) and an optional note. Each item is converted at that day's rate when saved and keeps that rate, like expenses. Items can be edited; deleting one shows **Undo**.
+    - **Totals**: the trip shows its total in the display currency (same QAR/PKR switch as other pages) and the item count; each item shows its price as entered and, when entered in the other currency, its converted value.
+    - Trip shopping is **separate from monthly expenses**: it is not added to month totals, history, analysis or search, so a purchase is never counted twice.
 
 ### Seed data
 
@@ -171,6 +177,8 @@ Expense-Tracker/
     │   ├── history/page.tsx
     │   ├── analysis/page.tsx          → ?month=YYYY-MM
     │   ├── search/page.tsx            → ?category=<id>&q=words
+    │   ├── shopping/page.tsx          → trips list + new trip
+    │   ├── shopping/[tripId]/page.tsx → one trip's purchases
     │   ├── settings/page.tsx          → categories, items, currency defaults
     │   └── unlock/page.tsx            → PIN screen
     ├── features/              → one folder per feature (see src/features/CLAUDE.md)
@@ -179,6 +187,7 @@ Expense-Tracker/
     │   ├── currency/          → rate fetch + cache, currency toggle
     │   ├── analysis/          → aggregations + chart components
     │   ├── search/            → cross-month expense search + results
+    │   ├── shopping/          → trips and their purchases (separate from monthly expenses)
     │   └── pin-lock/          → PIN verify, cookie, guard
     ├── components/
     │   ├── ui/                → shadcn/ui generated primitives
@@ -207,6 +216,10 @@ expenses     id · item_id → items · spent_on (date, Asia/Qatar) · amount_mi
 fx_rates     rate_date (pk) · pkr_per_qar · source · fetched_at
 settings     single row: default_currency · display_currency · start_month
 pin_attempts window_start · failed_count   (rate-limits PIN guesses on the live site)
+trips        id · name · month (YYYY-MM, checked) · created_at · updated_at
+purchases    id · trip_id → trips (on delete cascade) · name · amount_minor · currency · pkr_per_qar · rate_source
+             · amount_qar_minor · amount_pkr_minor · note · deleted_at · created_at · updated_at
+             index: (trip_id, created_at) where deleted_at is null
 ```
 
 Rules baked into the model:
@@ -216,6 +229,7 @@ Rules baked into the model:
 - Archiving an item/category hides it from future months; past months still show its entries.
 - Deleting a category (only after the confirmation dialog) removes it, its items and their expenses in **one SQL statement**, so it never half-finishes (the production driver has no transactions).
 - A month view shows: all active fixed items + any item that has entries in that month.
+- Purchases use the same money rules as expenses (minor units, both currencies locked to the stored rate, soft delete for Undo) but live in their own table, so no expense query ever sees them. Deleting a trip removes its purchases through the foreign key's `on delete cascade`: one statement, nothing left behind.
 
 ## 5. Code Style
 
@@ -334,6 +348,8 @@ Conventions:
 - [ ] The month page shows today's date and a calendar of all the month's days with weekday names; today is highlighted when it's in that month (and on the home page before tracking starts); tapping a day opens Add expense on that date.
 - [ ] Collapsing a category hides its items but keeps its total; it stays collapsed after a reload on the same device.
 - [ ] Works in current Chrome and Edge on desktop and at 375 px width with no horizontal scrolling.
+- [ ] A trip ("Pakistan", March 2027) can be created; an item bought for **PKR 4,500** at a rate of 76.50 shows **QAR 58.82** in the trip total; items can be edited, and a deleted item comes back with Undo; month totals don't change.
+- [ ] Deleting a trip asks first, then removes it and all its items.
 - [ ] The site serves a valid manifest (standalone, start URL `/`, 192 and 512 px icons plus a maskable one) and a 180 px iPhone icon; all of them load on a locked device.
 - [ ] Live site requires the PIN on a new device, remembers it for 30 days, and slows down repeated wrong guesses; local dev has no PIN.
 - [ ] `npm run check`, `npm run test:e2e` and `npm run build` all pass.

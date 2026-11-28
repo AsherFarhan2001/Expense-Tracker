@@ -132,6 +132,63 @@ export const pinAttempts = pgTable(
   (t) => [check("pin_attempts_singleton", sql`${t.id} = 1`)],
 );
 
+/** A visit (e.g. to Pakistan) with its own shopping record, separate from monthly expenses. */
+export const trips = pgTable(
+  "trips",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    /** Month of the visit, "YYYY-MM". Any month, past or future. */
+    month: text("month").notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamptz("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index("trips_month_idx").on(t.month),
+    check("trips_month_format", sql`${t.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+  ],
+);
+
+/**
+ * Something bought on a trip. Same money rules as `expenses` (minor units, both
+ * currencies locked to the stored rate, soft delete for Undo), but never part of
+ * monthly totals. Deleting the trip deletes its purchases (one statement).
+ */
+export const purchases = pgTable(
+  "purchases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tripId: uuid("trip_id")
+      .notNull()
+      .references(() => trips.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Price as entered, in minor units of `currency`. */
+    amountMinor: money("amount_minor").notNull(),
+    currency: currencyEnum("currency").notNull(),
+    /** PKR per 1 QAR on the day the purchase was saved. */
+    pkrPerQar: rate("pkr_per_qar").notNull(),
+    rateSource: rateSourceEnum("rate_source").notNull(),
+    amountQarMinor: money("amount_qar_minor").notNull(),
+    amountPkrMinor: money("amount_pkr_minor").notNull(),
+    note: text("note"),
+    deletedAt: timestamptz("deleted_at"),
+    createdAt: createdAt(),
+    updatedAt: timestamptz("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index("purchases_trip_created_idx")
+      .on(t.tripId, t.createdAt)
+      .where(sql`${t.deletedAt} is null`),
+    check("purchases_amount_positive", sql`${t.amountMinor} > 0`),
+  ],
+);
+
 export type Category = typeof categories.$inferSelect;
 export type Item = typeof items.$inferSelect;
 export type Expense = typeof expenses.$inferSelect;

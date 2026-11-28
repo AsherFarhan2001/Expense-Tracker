@@ -29,8 +29,8 @@ Only one `next dev` may run per project (Next 16 lockfile). `next build` can run
 ## Architecture
 
 - **Next.js 16 App Router** with `cacheComponents: true`. Any route that reads the DB, `params`, `searchParams`, cookies or the current time must do it inside `<Suspense>` after `await connection()`. Client hooks like `usePathname()` in the layout also need a Suspense boundary (see `src/components/layout/nav.tsx`), otherwise `next build` fails on dynamic routes. Read `node_modules/next/dist/docs/` before using a Next API you haven't checked.
-- **`src/app/`** holds route files only (`/`, `/months/[month]`, `/history`, `/analysis`, `/settings`, `/unlock`). They load data through feature queries and render feature components.
-- **`src/features/<feature>/`**: `expenses`, `catalog` (categories + items), `currency` (daily rate), `analysis`, `settings`, `pin-lock`. Each has:
+- **`src/app/`** holds route files only (`/`, `/months/[month]`, `/history`, `/search`, `/shopping`, `/shopping/[tripId]`, `/analysis`, `/settings`, `/unlock`) plus the PWA manifest and icon routes. They load data through feature queries and render feature components.
+- **`src/features/<feature>/`**: `expenses`, `catalog` (categories + items), `currency` (daily rate), `analysis`, `search`, `shopping` (trips and their purchases, kept out of monthly totals), `settings`, `pin-lock`. Each has:
   - `queries.ts`: server-only reads that take a `db` argument
   - `mutations.ts`: server-only writes that take a `db` argument; integration-tested on PGlite
   - `actions.ts`: Server Actions that run the guard, validate with Zod, call mutations, then `refresh()`
@@ -51,7 +51,9 @@ Only one `next dev` may run per project (Next 16 lockfile). `next build` can run
 
 - Money is **never** a float. Store and sum integer minor units, and format only at display time.
 - Every Server Action validates input with Zod and calls `requireUnlocked()` first.
-- Deleting an expense is a soft delete (`deleted_at`) so Undo works. Every query filters `deleted_at IS NULL`.
+- Deleting an expense or a trip purchase is a soft delete (`deleted_at`) so Undo works. Every query filters `deleted_at IS NULL`.
+- Trip shopping (`trips`, `purchases`) never counts in monthly totals, history, analysis or search.
+- Schema changes reach the live site only after `npm run db:migrate` runs against Neon (ask first); run it **before** pushing code that uses new tables.
 - Archive categories and items rather than deleting them, so past months keep their history. The one exception is **Delete category** (`catalog/mutations.ts` → `deleteCategory`): a user-confirmed, permanent wipe of the category, its items and their expenses, done as a single SQL statement.
 - Tests never touch Neon or the network. Integration tests use in-memory PGlite (`src/test/db.ts`); e2e uses `.data/pglite-e2e` with a fixed rate of 76.5. Desktop and mobile e2e runs share one DB, so assert relative changes.
 - Ask before:

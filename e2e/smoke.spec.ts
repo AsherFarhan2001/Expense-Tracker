@@ -6,6 +6,7 @@ test("pages do not scroll horizontally", async ({ page }) => {
     "/history",
     "/search",
     "/search?q=a",
+    "/shopping",
     "/analysis",
     "/settings",
   ]) {
