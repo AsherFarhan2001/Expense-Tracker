@@ -99,7 +99,7 @@ Phases follow `SPEC.md` §9. Each phase ended with `npm run check` and the e2e s
 - [x] PIN lock lets the manifest and icons through, so a locked phone can install the app
 - [x] Tests: unit (manifest, proxy allows install files but still locks pages), E2E (manifest + icons served as PNGs at the right sizes)
 
-## Change request: trip shopping (Shopping tab)
+## Change request: trip shopping (Shopping tab) ✅
 
 - [x] Schema: `trips` and `purchases` tables + migration `0001_trips_and_purchases` (purchases cascade with their trip)
 - [x] Pure logic: prepare a purchase (minor units, both currencies at the stored rate), trip totals, next item's currency
@@ -108,7 +108,7 @@ Phases follow `SPEC.md` §9. Each phase ended with `npm run check` and the e2e s
 - [x] Shopping page (trips list + new trip) and trip page (add item, list, totals, edit, delete with Undo, trip menu)
 - [x] "Shopping" in the main navigation (6 tabs on phones)
 - [x] Tests: unit (prepare, totals, form checks), integration (PGlite), E2E (trip flow, no overflow at 375 px)
-- [ ] Live database: run the migration on Neon before deploying (ask first)
+- [x] Live database: migration applied to Neon on 2026-11-29 before deploying (existing rows unchanged)
 
 ## Open choices (defaults applied, see SPEC §10)
 
