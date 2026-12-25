@@ -42,7 +42,6 @@ export default defineConfig({
       PGLITE_DIR: E2E_DB,
       FX_PROVIDER: "fixed",
       FX_FIXED_PKR_PER_QAR: "76.5",
-      APP_PIN_HASH: "",
     },
   },
 });

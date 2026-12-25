@@ -25,3 +25,15 @@ test("unknown months show the not-found page", async ({ page }) => {
     page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible();
 });
+
+test("the app opens without a PIN, and stays out of search results", async ({
+  page,
+}) => {
+  // Old bookmarks and open tabs on the removed PIN screen land on the home page.
+  await page.goto("/unlock");
+  await expect(page).toHaveURL("/");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "noindex, nofollow",
+  );
+});

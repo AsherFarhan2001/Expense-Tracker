@@ -3,7 +3,6 @@
 import { refresh } from "next/cache";
 import { getDb } from "@/db/client";
 import { getRateForDay } from "@/features/currency/rates";
-import { requireUnlocked } from "@/features/pin-lock/guard";
 import { fail, failFromZod, ok, type ActionResult } from "@/lib/action-result";
 import { todayInQatar } from "@/lib/dates";
 import { normalizeRate } from "@/lib/money";
@@ -38,7 +37,6 @@ const RATE_UNAVAILABLE =
 export async function createTrip(
   input: unknown,
 ): Promise<ActionResult<{ id: string }>> {
-  await requireUnlocked();
   const parsed = tripFormSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   const trip = await insertTrip(await getDb(), parsed.data);
@@ -47,7 +45,6 @@ export async function createTrip(
 }
 
 export async function updateTrip(input: unknown): Promise<ActionResult> {
-  await requireUnlocked();
   const parsed = updateTripSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   const { id, ...data } = parsed.data;
@@ -57,7 +54,6 @@ export async function updateTrip(input: unknown): Promise<ActionResult> {
 }
 
 export async function deleteTrip(input: unknown): Promise<ActionResult> {
-  await requireUnlocked();
   const parsed = tripIdSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   if (!(await deleteTripRow(await getDb(), parsed.data.id))) {
@@ -70,7 +66,6 @@ export async function deleteTrip(input: unknown): Promise<ActionResult> {
 export async function addPurchase(
   input: unknown,
 ): Promise<ActionResult<PurchaseView>> {
-  await requireUnlocked();
   const parsed = purchaseFormSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   const { tripId, ...data } = parsed.data;
@@ -94,7 +89,6 @@ export async function addPurchase(
 export async function updatePurchase(
   input: unknown,
 ): Promise<ActionResult<PurchaseView>> {
-  await requireUnlocked();
   const parsed = updatePurchaseSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   const { id, ...data } = parsed.data;
@@ -121,7 +115,6 @@ export async function updatePurchase(
 }
 
 export async function deletePurchase(input: unknown): Promise<ActionResult> {
-  await requireUnlocked();
   const parsed = purchaseIdSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   await softDeletePurchase(await getDb(), parsed.data.id);
@@ -130,7 +123,6 @@ export async function deletePurchase(input: unknown): Promise<ActionResult> {
 }
 
 export async function restorePurchase(input: unknown): Promise<ActionResult> {
-  await requireUnlocked();
   const parsed = purchaseIdSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   if (!(await restorePurchaseRow(await getDb(), parsed.data.id))) {

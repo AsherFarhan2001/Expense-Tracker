@@ -29,6 +29,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Expenses" },
   // Stop iOS turning long amounts such as 150,000 into phone-number links.
   formatDetection: { telephone: false },
+  // The site has no sign-in, so at least keep it out of search results.
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

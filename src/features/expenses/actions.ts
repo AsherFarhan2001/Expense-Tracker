@@ -3,7 +3,6 @@
 import { refresh } from "next/cache";
 import { getDb } from "@/db/client";
 import { getRateForDay } from "@/features/currency/rates";
-import { requireUnlocked } from "@/features/pin-lock/guard";
 import { getSettings } from "@/features/settings/queries";
 import {
   describeRange,
@@ -46,7 +45,6 @@ async function checkDate(
 export async function addExpense(
   input: unknown,
 ): Promise<ActionResult<EntryView>> {
-  await requireUnlocked();
   const parsed = expenseFormSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   const data = parsed.data;
@@ -77,7 +75,6 @@ export async function addExpense(
 export async function updateExpense(
   input: unknown,
 ): Promise<ActionResult<EntryView>> {
-  await requireUnlocked();
   const parsed = updateExpenseSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   const { id, ...data } = parsed.data;
@@ -116,7 +113,6 @@ export async function updateExpense(
 }
 
 export async function deleteExpense(input: unknown): Promise<ActionResult> {
-  await requireUnlocked();
   const parsed = expenseIdSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   await softDeleteExpense(await getDb(), parsed.data.id);
@@ -125,7 +121,6 @@ export async function deleteExpense(input: unknown): Promise<ActionResult> {
 }
 
 export async function restoreExpense(input: unknown): Promise<ActionResult> {
-  await requireUnlocked();
   const parsed = expenseIdSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   await restoreExpenseRow(await getDb(), parsed.data.id);

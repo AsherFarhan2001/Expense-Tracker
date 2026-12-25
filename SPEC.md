@@ -1,6 +1,6 @@
 # Spec: Expense Tracker (Qatar · QAR/PKR)
 
-Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expense-tracker-personal-bice.vercel.app (Vercel Hobby, functions in Frankfurt `fra1`; Neon Free via the Vercel integration, Frankfurt). Last updated: 2026-11-25
+Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expense-tracker-personal-bice.vercel.app (Vercel Hobby, functions in Frankfurt `fra1`; Neon Free via the Vercel integration, Frankfurt). Last updated: 2026-12-25
 
 > **Changes made while building** (decisions differ from the draft below where noted):
 >
@@ -8,7 +8,6 @@ Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expen
 > - Production driver is `drizzle-orm/neon-http` (no interactive transactions).
 > - Dropped `react-hook-form`, `date-fns` and `next-themes`: forms are small controlled components validated with the shared Zod schemas, dates use `Intl` with `Asia/Qatar`, and the theme uses a pre-paint inline script.
 > - Category palette keys are `maroon, teal, amber, indigo, olive, rose, sky, coral, violet, brown`, validated for colour-blind separation in light and dark.
-> - PIN hash format is `scrypt:<salt>:<hash>`, with no dollar signs, because `.env` loading would expand them as variables.
 > - The home page (`/`) shows the current month directly instead of redirecting; while December 2026 is still ahead, it shows December.
 > - 2026-11-21: categories for other countries (Pakistan, Saudi Arabia) and their items can now be added directly on the month page, not only in Settings (story 6).
 > - 2026-11-21: a category can be **deleted permanently** (with its items and all their expenses) after a confirmation that shows what will be removed. Archive stays the gentle option (story 6). The seed now creates Qatar only on first run, so deleting every category doesn't bring it back.
@@ -18,6 +17,7 @@ Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expen
 > - 2026-11-25: deployed. Neon was created from Vercel's Storage tab (one `main` branch); local development stays on PGlite, so there is no Neon `dev` branch. The Vercel project's Framework Preset must be **Next.js** (it was auto-set to "Other" because the repo held only a README at import).
 > - 2026-11-25: the app is an **installable web app (PWA)** (story 13): web app manifest, app icons generated from the logo, iPhone home-screen title. No service worker and no offline mode: the data lives in Neon, so the app needs a connection anyway.
 > - 2026-11-28: new **Shopping** tab (story 14): one shopping list per trip (e.g. _Pakistan · March 2027_) recording what was bought, its price in PKR or QAR and an optional note. Trip shopping is **separate from monthly expenses**: it never appears in month totals, history, analysis or search. Two new tables: `trips` and `purchases`.
+> - 2026-12-25: the **PIN lock was removed** at the owner's request (story 9). The live site has no access control: anyone with the link can see, change and delete the data. Pages ask search engines not to index them, and the old `/unlock` address redirects to the home page. The `pin_attempts` table stays in the database, unused, so no migration was needed.
 
 ## 1. Objective
 
@@ -51,7 +51,7 @@ A personal web app to record and review monthly spending while living in Qatar, 
    - **Trend:** monthly totals over time since December 2026.
    - Biggest increases / decreases vs previous month.
    - All charts respect the QAR/PKR toggle.
-9. **Lock on the live site** — The deployed app asks for a PIN (no account, no email) on a new device/browser, then remembers that device for 30 days. No PIN in local development.
+9. **No lock** — The live site opens straight away on any device, with no PIN, account or email (the PIN lock was removed on 2026-12-25). Pages are marked `noindex` so search engines leave them out.
 10. **Search** — A _Search_ page (in the main navigation) finds expenses across **all months**:
     - Pick a category (e.g. _Umrah_) to see only its expenses, and/or type words. Each word must match the category, item or note (case-insensitive), e.g. "umrah hotel".
     - Shows the total (QAR/PKR toggle), number of expenses, the months they span, a breakdown by item, and the expenses grouped by month, newest first. Each month links to that month's page for editing.
@@ -67,7 +67,6 @@ A personal web app to record and review monthly spending while living in Qatar, 
 13. **Install as an app** — The site can be added to the phone's home screen and opens full-screen like an app (no browser bar):
     - Name "Expense Tracker", short name **"Expenses"** under the icon.
     - The icon is the logo (maroon tile with the serrated white band) at the sizes phones and desktops expect, including an Android "maskable" version that survives circle/squircle cropping and a 180 px iPhone icon.
-    - The install files (manifest and icons) load **without the PIN**, so a locked phone can still install it; every page stays behind the PIN.
     - Updates arrive with each deploy; there is no store and no offline mode.
 14. **Trip shopping** — A _Shopping_ tab (in the main navigation) keeps a shopping record for each visit, e.g. to Pakistan:
     - **Trips**: create one with a name (default "Pakistan") and the month of the visit (any month, past or future). The Shopping page lists trips newest month first, each with its number of items and total. A trip can be renamed or moved to another month, and deleted permanently after a confirmation that shows how many items and how much money it removes.
@@ -142,8 +141,6 @@ Environment variables (documented in `.env.example`; real values only in `.env.l
 | `DATABASE_URL`    | Neon connection string (dev branch locally, main branch on Vercel)          |
 | `DATABASE_DRIVER` | optional override: `neon` or `pglite` (default: neon if `DATABASE_URL` set) |
 | `PGLITE_DIR`      | PGlite data dir when `DATABASE_DRIVER=pglite` (e.g. `.data/pglite`)         |
-| `APP_PIN_HASH`    | scrypt hash of the PIN. **Unset = lock disabled** (local dev)               |
-| `SESSION_SECRET`  | Secret for signing the 30-day device cookie                                 |
 
 ## 4. Project Structure
 
@@ -179,16 +176,14 @@ Expense-Tracker/
     │   ├── search/page.tsx            → ?category=<id>&q=words
     │   ├── shopping/page.tsx          → trips list + new trip
     │   ├── shopping/[tripId]/page.tsx → one trip's purchases
-    │   ├── settings/page.tsx          → categories, items, currency defaults
-    │   └── unlock/page.tsx            → PIN screen
+    │   └── settings/page.tsx          → categories, items, currency defaults
     ├── features/              → one folder per feature (see src/features/CLAUDE.md)
     │   ├── expenses/          → components/, actions.ts, queries.ts, schemas.ts, *.test.ts
     │   ├── catalog/           → categories + items management
     │   ├── currency/          → rate fetch + cache, currency toggle
     │   ├── analysis/          → aggregations + chart components
     │   ├── search/            → cross-month expense search + results
-    │   ├── shopping/          → trips and their purchases (separate from monthly expenses)
-    │   └── pin-lock/          → PIN verify, cookie, guard
+    │   └── shopping/          → trips and their purchases (separate from monthly expenses)
     ├── components/
     │   ├── ui/                → shadcn/ui generated primitives
     │   └── layout/            → app shell, nav, month switcher
@@ -197,10 +192,9 @@ Expense-Tracker/
     │   ├── schema.ts          → Drizzle tables
     │   ├── client.ts          → returns Neon or PGlite Drizzle client from env
     │   └── seed-data.ts
-    ├── lib/
-    │   ├── money.ts           → minor units, conversion, formatting
-    │   └── dates.ts           → month keys & bounds in Asia/Qatar
-    └── proxy.ts               → Next.js 16 request proxy: enforces PIN cookie when APP_PIN_HASH is set
+    └── lib/
+        ├── money.ts           → minor units, conversion, formatting
+        └── dates.ts           → month keys & bounds in Asia/Qatar
 ```
 
 ### Data model
@@ -215,7 +209,7 @@ expenses     id · item_id → items · spent_on (date, Asia/Qatar) · amount_mi
              indexes: (spent_on) where deleted_at is null · (item_id, spent_on)
 fx_rates     rate_date (pk) · pkr_per_qar · source · fetched_at
 settings     single row: default_currency · display_currency · start_month
-pin_attempts window_start · failed_count   (rate-limits PIN guesses on the live site)
+pin_attempts window_start · failed_count   (unused since the PIN lock was removed)
 trips        id · name · month (YYYY-MM, checked) · created_at · updated_at
 purchases    id · trip_id → trips (on delete cascade) · name · amount_minor · currency · pkr_per_qar · rate_source
              · amount_qar_minor · amount_pkr_minor · note · deleted_at · created_at · updated_at
@@ -243,7 +237,6 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { expenses } from "@/db/schema";
 import { getPkrPerQar } from "@/features/currency/rates";
-import { requireUnlocked } from "@/features/pin-lock/guard";
 import { convertMinor, toMinorUnits } from "@/lib/money";
 import { monthKey } from "@/lib/dates";
 import { addExpenseSchema } from "./schemas";
@@ -251,8 +244,6 @@ import { addExpenseSchema } from "./schemas";
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
 export async function addExpense(input: unknown): Promise<ActionResult> {
-  await requireUnlocked();
-
   const parsed = addExpenseSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -288,7 +279,7 @@ Conventions:
 - File names kebab-case (`add-expense-dialog.tsx`); components PascalCase; hooks `use-*.ts`; imports via `@/`.
 - Server Components by default; `"use client"` only on interactive leaves (forms, toggles, charts).
 - Per feature: reads in `queries.ts` (import `server-only`), writes in `actions.ts` (Server Actions), Zod schemas in `schemas.ts`, shared by client form and server.
-- Server Actions return `ActionResult`; they don't throw for user errors. Every action calls `requireUnlocked()`.
+- Server Actions return `ActionResult`; they don't throw for user errors.
 - Format money only at the display edge via `formatMoney()`; all maths on integer minor units (rate conversion uses scaled-integer arithmetic in `lib/money.ts`).
 - All "which month / today" logic goes through `lib/dates.ts` with `Asia/Qatar` — Vercel servers run in UTC.
 - Prettier formatting; ESLint (Next.js config) must pass with zero warnings.
@@ -300,7 +291,7 @@ Conventions:
 | Unit        | Vitest                                           | next to source (`*.test.ts`) | `lib/money` (parse, convert, round, format), `lib/dates` (month bounds in Asia/Qatar), Zod schemas, analysis calculations (Δ, Δ%, shares)           |
 | Integration | Vitest + PGlite                                  | `src/**/*.int.test.ts`       | Queries & actions against real Postgres with migrations applied: month totals, soft delete + undo, archived items, rate locking, recurring pre-fill |
 | Component   | Vitest + Testing Library                         | next to component            | Add-expense form validation, currency toggle, optimistic total update                                                                               |
-| E2E         | Playwright (Chromium, desktop + 375 px viewport) | `e2e/`                       | Add → totals update → refresh persists; delete + undo; PKR entry; month navigation; analysis renders; PIN gate                                      |
+| E2E         | Playwright (Chromium, desktop + 375 px viewport) | `e2e/`                       | Add → totals update → refresh persists; delete + undo; PKR entry; month navigation; analysis renders                                                |
 
 - `npm run check` must pass before every commit; `npm run test:e2e` before deploying.
 - Coverage target: ≥ 90 % lines on `src/lib/**` and feature `queries.ts`/`actions.ts`; no hard target on UI.
@@ -311,7 +302,7 @@ Conventions:
 **Always**
 
 - Store and calculate money as integer minor units; convert with the rate stored on the expense.
-- Validate every Server Action input with Zod and call `requireUnlocked()`.
+- Validate every Server Action input with Zod.
 - Change the schema only via `schema.ts` → `npm run db:generate` → commit the migration.
 - Run `npm run check` before committing; keep `SPEC.md` updated when a decision changes.
 - Keep `src/app/**` thin; logic lives in `src/features/**` and `src/lib/**`.
@@ -321,12 +312,12 @@ Conventions:
 - Adding or upgrading a dependency.
 - Any schema change or migration, and running migrations/seeds against the **production** Neon branch.
 - Deploying to Vercel or changing Vercel/Neon settings or environment variables.
-- Changing the exchange-rate source, rounding rules, or the PIN mechanism.
+- Changing the exchange-rate source, or rounding rules.
 - Changing anything listed as out of scope.
 
 **Never**
 
-- Commit `.env*` files, connection strings, the PIN or its hash, or `SESSION_SECRET`.
+- Commit `.env*` files or connection strings.
 - Use floating-point numbers for stored money or totals.
 - Hard-delete user data without explicit confirmation (UI deletes are soft + undo).
 - Edit a migration that has already been applied; delete or skip failing tests to get green.
@@ -350,8 +341,8 @@ Conventions:
 - [ ] Works in current Chrome and Edge on desktop and at 375 px width with no horizontal scrolling.
 - [ ] A trip ("Pakistan", March 2027) can be created; an item bought for **PKR 4,500** at a rate of 76.50 shows **QAR 58.82** in the trip total; items can be edited, and a deleted item comes back with Undo; month totals don't change.
 - [ ] Deleting a trip asks first, then removes it and all its items.
-- [ ] The site serves a valid manifest (standalone, start URL `/`, 192 and 512 px icons plus a maskable one) and a 180 px iPhone icon; all of them load on a locked device.
-- [ ] Live site requires the PIN on a new device, remembers it for 30 days, and slows down repeated wrong guesses; local dev has no PIN.
+- [ ] The site serves a valid manifest (standalone, start URL `/`, 192 and 512 px icons plus a maskable one) and a 180 px iPhone icon.
+- [ ] The live site opens without a PIN on any device, and its pages are marked `noindex`.
 - [ ] `npm run check`, `npm run test:e2e` and `npm run build` all pass.
 
 ## 9. Implementation Plan (phases)
@@ -376,5 +367,5 @@ Mobile later: the responsive layout and the feature-module split (queries/action
 2. **Starting categories** — _default: only "Qatar" is seeded; you add "Pakistan", "Saudi Arabia" yourself (one tap each on the month page)._
 3. **Saudi expenses currency** — SAR isn't supported in v1; Saudi items are entered in QAR or PKR. _Default: OK._
 4. **Same-amount-every-month items** — _default: Accommodation and Mobile Package only._
-5. **PIN on the live site** — _default: yes, at least 6 digits._
+5. **PIN on the live site** — _no; removed on 2026-12-25._
 6. **Number format** — _default: international grouping (PKR 1,000,000) rather than lakh grouping (PKR 10,00,000)._

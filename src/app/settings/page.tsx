@@ -10,7 +10,6 @@ import {
 import { getCategoryUsage } from "@/features/catalog/queries";
 import { getRateForDay, LIVE_SOURCE } from "@/features/currency/rates";
 import { getCatalog } from "@/features/expenses/queries";
-import { PinLockPanel } from "@/features/pin-lock/components/pin-lock-panel";
 import { PreferencesForm } from "@/features/settings/components/preferences-form";
 import { getSettings } from "@/features/settings/queries";
 import { formatMonthLabel, formatShortDate, todayInQatar } from "@/lib/dates";
@@ -106,8 +105,6 @@ async function SettingsContent() {
             Tracking started in {formatMonthLabel(settings.startMonth)}.
           </p>
         </Panel>
-
-        <PinLockPanel />
       </aside>
     </div>
   );

@@ -19,4 +19,4 @@ The app is used by one person but will be hosted on Vercel, and a mobile client 
 - Same SQL dialect in production, development and tests, and tests need no network or credentials.
 - Two drivers sit behind one `db` client, so code must avoid driver-specific APIs.
 - Requires a Neon account; the free plan's limits must be checked when it is created.
-- No sign-in, so the live site needs the PIN lock (Phase 6) to keep the data private.
+- No sign-in, so the live site needs the PIN lock (Phase 6) to keep the data private. (Update 2026-12-25: the owner removed the PIN lock, so the live site is open to anyone with the link.)

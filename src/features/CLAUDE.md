@@ -14,11 +14,10 @@ features/expenses/
 ```
 
 - Each action takes `unknown` input and follows the same order:
-  1. `await requireUnlocked()`
-  2. `schema.safeParse(input)`; return `failFromZod(...)` if it fails
-  3. `const db = await getDb()`
-  4. call the mutation
-  5. `refresh()` from `next/cache`
+  1. `schema.safeParse(input)`; return `failFromZod(...)` if it fails
+  2. `const db = await getDb()`
+  3. call the mutation
+  4. `refresh()` from `next/cache`
 
   User errors come back as `{ ok: false, error, field? }`, not thrown.
 

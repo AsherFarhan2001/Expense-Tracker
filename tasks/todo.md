@@ -110,6 +110,13 @@ Phases follow `SPEC.md` §9. Each phase ended with `npm run check` and the e2e s
 - [x] Tests: unit (prepare, totals, form checks), integration (PGlite), E2E (trip flow, no overflow at 375 px)
 - [x] Live database: migration applied to Neon on 2026-11-29 before deploying (existing rows unchanged)
 
+## Change request: remove the PIN lock ✅
+
+- [x] Removed the PIN screen, request proxy, action guard, Settings panel, hash script and their tests
+- [x] Old `/unlock` address redirects to the home page; pages marked `noindex`
+- [x] `pin_attempts` table left in place, unused (no migration)
+- [ ] Optional: delete `APP_PIN_HASH` and `SESSION_SECRET` in Vercel (no longer read)
+
 ## Open choices (defaults applied, see SPEC §10)
 
 - Extra fixed items (Kahramaa, internet, Karwa, food delivery, gym, subscriptions, money sent home…): none added; add any in Settings

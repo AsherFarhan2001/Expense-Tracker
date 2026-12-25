@@ -20,7 +20,6 @@ npm run typecheck            # runs `next typegen` first: LayoutProps/PageProps 
 npm run db:generate          # after editing src/db/schema.ts → new SQL in drizzle/
 npm run db:migrate           # apply migrations to DATABASE_URL (ask before running against production)
 npm run db:seed              # idempotent seed (Qatar category + 18 fixed items + settings)
-npm run pin:hash -- <pin>    # prints APP_PIN_HASH and a SESSION_SECRET for the live site
 npx shadcn@latest add <component>         # add a shadcn/ui primitive (ask first: it adds dependencies)
 ```
 
@@ -29,11 +28,11 @@ Only one `next dev` may run per project (Next 16 lockfile). `next build` can run
 ## Architecture
 
 - **Next.js 16 App Router** with `cacheComponents: true`. Any route that reads the DB, `params`, `searchParams`, cookies or the current time must do it inside `<Suspense>` after `await connection()`. Client hooks like `usePathname()` in the layout also need a Suspense boundary (see `src/components/layout/nav.tsx`), otherwise `next build` fails on dynamic routes. Read `node_modules/next/dist/docs/` before using a Next API you haven't checked.
-- **`src/app/`** holds route files only (`/`, `/months/[month]`, `/history`, `/search`, `/shopping`, `/shopping/[tripId]`, `/analysis`, `/settings`, `/unlock`) plus the PWA manifest and icon routes. They load data through feature queries and render feature components.
-- **`src/features/<feature>/`**: `expenses`, `catalog` (categories + items), `currency` (daily rate), `analysis`, `search`, `shopping` (trips and their purchases, kept out of monthly totals), `settings`, `pin-lock`. Each has:
+- **`src/app/`** holds route files only (`/`, `/months/[month]`, `/history`, `/search`, `/shopping`, `/shopping/[tripId]`, `/analysis`, `/settings`) plus the PWA manifest and icon routes. They load data through feature queries and render feature components.
+- **`src/features/<feature>/`**: `expenses`, `catalog` (categories + items), `currency` (daily rate), `analysis`, `search`, `shopping` (trips and their purchases, kept out of monthly totals), `settings`. Each has:
   - `queries.ts`: server-only reads that take a `db` argument
   - `mutations.ts`: server-only writes that take a `db` argument; integration-tested on PGlite
-  - `actions.ts`: Server Actions that run the guard, validate with Zod, call mutations, then `refresh()`
+  - `actions.ts`: Server Actions that validate with Zod, call mutations, then `refresh()`
   - `schemas.ts`: Zod, shared with client forms
   - `components/`
 
@@ -44,13 +43,13 @@ Only one `next dev` may run per project (Next 16 lockfile). `next build` can run
 - **`src/lib/money.ts`** handles integer minor units, QAR↔PKR conversion with BigInt scaled rates (half-up), and `formatMoney()`. **`src/lib/dates.ts`** handles `YYYY-MM` / `YYYY-MM-DD` keys in `Asia/Qatar`. Servers run in UTC, so never derive "today" or "this month" from Date getters.
 - **Currency model:** every expense stores its own `pkr_per_qar` plus `amount_qar_minor` and `amount_pkr_minor`, computed once at save. Totals are plain sums, so past months never change. Today's rate comes from open.er-api.com, cached per day in `fx_rates`, with a stale fallback. `FX_PROVIDER=fixed` is for tests and offline use.
 - **Navigable months:** from `settings.start_month` (2026-12) up to the current month in Qatar time (`features/settings/range.ts`). Expense dates must fall inside that range.
-- **PIN lock:** off unless `APP_PIN_HASH` is set. `src/proxy.ts` redirects locked requests to `/unlock`, and every Server Action also calls `requireUnlocked()`. The hash format is `scrypt:<salt>:<hash>` with no `$`, because `.env` loading expands `$VARS`.
+- **No access control:** the PIN lock was removed on 2026-12-25 at the owner's request, so the live site is open to anyone with the link. The root layout sets `noindex`, and `next.config.ts` redirects the old `/unlock` to `/`. The `pin_attempts` table is unused.
 - **UI:** shadcn/ui (radix-nova) primitives in `src/components/ui/` (excluded from Prettier) and Recharts via `components/ui/chart`. Theme tokens and the category palette are in `src/app/globals.css`. The light/dark theme is applied before paint by the inline script in `layout.tsx`; next-themes is deliberately not used because it triggers React 19 script warnings. Category colors are palette keys (`src/lib/palette.ts`) that were validated for colour-blind separation, so don't add colours casually.
 
 ## Rules that are easy to get wrong
 
 - Money is **never** a float. Store and sum integer minor units, and format only at display time.
-- Every Server Action validates input with Zod and calls `requireUnlocked()` first.
+- Every Server Action validates input with Zod first.
 - Deleting an expense or a trip purchase is a soft delete (`deleted_at`) so Undo works. Every query filters `deleted_at IS NULL`.
 - Trip shopping (`trips`, `purchases`) never counts in monthly totals, history, analysis or search.
 - Schema changes reach the live site only after `npm run db:migrate` runs against Neon (ask first); run it **before** pushing code that uses new tables.
@@ -61,5 +60,5 @@ Only one `next dev` may run per project (Next 16 lockfile). `next build` can run
   - schema changes and migrations
   - anything against the production Neon branch
   - deploying to Vercel
-  - changing the FX source, rounding, or the PIN mechanism
+  - changing the FX source or rounding
 - Never read or commit `.env*` values. `.env.example` documents the variables.

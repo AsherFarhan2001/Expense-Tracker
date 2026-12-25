@@ -2,7 +2,6 @@
 
 import { refresh } from "next/cache";
 import { getDb } from "@/db/client";
-import { requireUnlocked } from "@/features/pin-lock/guard";
 import { fail, failFromZod, ok, type ActionResult } from "@/lib/action-result";
 import * as mutations from "./mutations";
 import {
@@ -24,14 +23,12 @@ async function finish(result: mutations.MutationResult): Promise<IdResult> {
 }
 
 export async function createCategory(input: unknown): Promise<IdResult> {
-  await requireUnlocked();
   const parsed = createCategorySchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   return finish(await mutations.createCategory(await getDb(), parsed.data));
 }
 
 export async function updateCategory(input: unknown): Promise<IdResult> {
-  await requireUnlocked();
   const parsed = updateCategorySchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   const { id, ...patch } = parsed.data;
@@ -39,7 +36,6 @@ export async function updateCategory(input: unknown): Promise<IdResult> {
 }
 
 export async function archiveCategory(input: unknown): Promise<IdResult> {
-  await requireUnlocked();
   const parsed = archiveSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   return finish(
@@ -53,14 +49,12 @@ export async function archiveCategory(input: unknown): Promise<IdResult> {
 
 /** Permanent: removes the category, its items and all their expenses. The UI confirms first. */
 export async function deleteCategory(input: unknown): Promise<IdResult> {
-  await requireUnlocked();
   const parsed = categoryIdSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   return finish(await mutations.deleteCategory(await getDb(), parsed.data.id));
 }
 
 export async function moveCategory(input: unknown): Promise<IdResult> {
-  await requireUnlocked();
   const parsed = moveSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   return finish(
@@ -73,14 +67,12 @@ export async function moveCategory(input: unknown): Promise<IdResult> {
 }
 
 export async function createItem(input: unknown): Promise<IdResult> {
-  await requireUnlocked();
   const parsed = createItemSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   return finish(await mutations.createItem(await getDb(), parsed.data));
 }
 
 export async function updateItem(input: unknown): Promise<IdResult> {
-  await requireUnlocked();
   const parsed = updateItemSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   const { id, ...patch } = parsed.data;
@@ -88,7 +80,6 @@ export async function updateItem(input: unknown): Promise<IdResult> {
 }
 
 export async function archiveItem(input: unknown): Promise<IdResult> {
-  await requireUnlocked();
   const parsed = archiveSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   return finish(
@@ -101,7 +92,6 @@ export async function archiveItem(input: unknown): Promise<IdResult> {
 }
 
 export async function moveItem(input: unknown): Promise<IdResult> {
-  await requireUnlocked();
   const parsed = moveSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
   return finish(

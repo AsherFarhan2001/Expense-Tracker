@@ -121,6 +121,7 @@ export const settings = pgTable(
   (t) => [check("settings_singleton", sql`${t.id} = 1`)],
 );
 
+/** Unused since the PIN lock was removed (2026-12-25). Dropping it needs a migration. */
 export const pinAttempts = pgTable(
   "pin_attempts",
   {

@@ -27,7 +27,7 @@ No setup is needed. Without a `DATABASE_URL`, the app keeps its data in a local 
 
 ## The live site
 
-https://expense-tracker-personal-bice.vercel.app asks for your PIN once per device and remembers it for 30 days.
+https://expense-tracker-personal-bice.vercel.app opens straight away on any device. There is no PIN or sign-in, so anyone with the link can see and change the data: don't share it.
 
 Install it like an app: on iPhone, open it in Safari and tap **Share → Add to Home Screen**; on Android, open it in Chrome and tap **⋮ → Install app**. It opens full-screen and updates itself with every deploy.
 
@@ -44,13 +44,7 @@ Install it like an app: on iPhone, open it in Safari and tap **Share → Add to 
 
    and delete `.env.local` again, so local development goes back to PGlite.
 
-4. Create the PIN values (choose 6–12 digits) and add both printed lines in Vercel → **Settings → Environment Variables** as Secrets:
-
-   ```bash
-   npm run pin:hash -- 482916
-   ```
-
-5. Every push to `main` deploys automatically. Changing a setting in Vercel needs a new deploy (a push or **Redeploy**) to take effect.
+4. Every push to `main` deploys automatically. Changing a setting in Vercel needs a new deploy (a push or **Redeploy**) to take effect.
 
 ## Quality checks
 
