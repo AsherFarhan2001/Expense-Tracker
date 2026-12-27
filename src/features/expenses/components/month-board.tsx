@@ -42,7 +42,7 @@ import type { MonthRange } from "@/features/settings/range";
 import {
   defaultEntryDate,
   formatMonthLabel,
-  monthKeyOf,
+  payMonthOf,
   type DateKey,
 } from "@/lib/dates";
 import { formatMinorForInput, formatMoney, type Currency } from "@/lib/money";
@@ -142,7 +142,7 @@ export function MonthBoard({
 
   // A new month began while the page was open: reload so "/" shows it.
   useEffect(() => {
-    if (monthKeyOf(today) !== monthKeyOf(serverToday)) router.refresh();
+    if (payMonthOf(today) !== payMonthOf(serverToday)) router.refresh();
   }, [today, serverToday, router]);
   const itemNames = useMemo(
     () =>
@@ -222,7 +222,7 @@ export function MonthBoard({
       createdAt: new Date().toISOString(),
     };
     const name = itemNames.get(input.itemId) ?? "Expense";
-    const leavesMonth = monthKeyOf(input.spentOn) !== month;
+    const leavesMonth = payMonthOf(input.spentOn) !== month;
 
     startTransition(async () => {
       if (!leavesMonth) applyOptimistic({ type: "upsert", entry: optimistic });
@@ -237,7 +237,7 @@ export function MonthBoard({
         return;
       }
       if (leavesMonth) {
-        const target = monthKeyOf(input.spentOn);
+        const target = payMonthOf(input.spentOn);
         toast.success(`${name} saved to ${formatMonthLabel(target)}`, {
           action: {
             label: "Open month",
@@ -322,7 +322,7 @@ export function MonthBoard({
         <MonthSummary
           month={month}
           today={today}
-          isCurrentMonth={monthKeyOf(today) === month}
+          isCurrentMonth={payMonthOf(today) === month}
           range={range}
           ledger={ledger}
           previousTotal={previousTotals[currency]}

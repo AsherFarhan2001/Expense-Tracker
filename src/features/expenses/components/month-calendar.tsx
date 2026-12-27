@@ -7,7 +7,8 @@ import {
   calendarWeeks,
   formatLongDate,
   formatMonthLabel,
-  monthKeyOf,
+  monthBounds,
+  payMonthOf,
   WEEKDAY_LABELS,
   weekdayOf,
   type DateKey,
@@ -51,9 +52,9 @@ export function MonthCalendar({
 }: MonthCalendarProps) {
   const weeks = calendarWeeks(month);
   const beforeTracking = month < range.min;
-  const showsToday = monthKeyOf(today) === month;
+  const showsToday = payMonthOf(today) === month;
   const daysWithSpending = [...totals.keys()].filter(
-    (date) => monthKeyOf(date) === month && (totals.get(date) ?? 0) > 0,
+    (date) => payMonthOf(date) === month && (totals.get(date) ?? 0) > 0,
   ).length;
 
   return (
@@ -118,7 +119,7 @@ export function MonthCalendar({
 
       <p className="mt-2 px-1 text-xs text-muted-foreground tabular-nums">
         {beforeTracking
-          ? `Tracking starts on ${formatLongDate(`${range.min}-01`)}.`
+          ? `Tracking starts on ${formatLongDate(monthBounds(range.min).start)}.`
           : daysWithSpending === 0
             ? "No spending yet. Tap a day to add an expense."
             : `Spent on ${daysWithSpending} ${daysWithSpending === 1 ? "day" : "days"}. Tap a day to add an expense.`}

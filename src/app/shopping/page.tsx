@@ -8,7 +8,7 @@ import { getSettings } from "@/features/settings/queries";
 import { NewTripForm } from "@/features/shopping/components/new-trip-form";
 import { TripList } from "@/features/shopping/components/trip-list";
 import { listTrips } from "@/features/shopping/queries";
-import { monthKeyOf, todayInQatar } from "@/lib/dates";
+import { calendarMonthOf, todayInQatar } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Shopping" };
 
@@ -41,7 +41,7 @@ async function ShoppingContent() {
         <DisplayCurrencyToggle value={currency} />
       </header>
 
-      <NewTripForm defaultMonth={monthKeyOf(todayInQatar())} />
+      <NewTripForm defaultMonth={calendarMonthOf(todayInQatar())} />
 
       <section aria-labelledby="trips-heading" className="grid gap-3">
         <h2 id="trips-heading" className="font-semibold tracking-tight">

@@ -1,5 +1,5 @@
 import type { MonthRange } from "@/features/settings/range";
-import { monthKeyOf, type DateKey, type MonthKey } from "@/lib/dates";
+import { payMonthOf, type DateKey, type MonthKey } from "@/lib/dates";
 
 /**
  * The month the calendar shows: the month being viewed, except before
@@ -11,6 +11,6 @@ export function calendarMonthFor(
   today: DateKey,
   range: MonthRange,
 ): MonthKey {
-  const todayMonth = monthKeyOf(today);
+  const todayMonth = payMonthOf(today);
   return todayMonth < range.min ? todayMonth : viewed;
 }

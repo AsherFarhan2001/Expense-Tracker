@@ -56,6 +56,17 @@ describe("groupByMonth", () => {
     ]);
   });
 
+  it("puts an expense from the 30th on in the next month", () => {
+    const groups = groupByMonth(
+      [row("a", "2026-12-30", 100), row("b", "2026-12-29", 200)],
+      "QAR",
+    );
+    expect(groups.map((g) => [g.month, g.total])).toEqual([
+      ["2027-01", 100],
+      ["2026-12", 200],
+    ]);
+  });
+
   it("totals in the chosen currency", () => {
     expect(groupByMonth([row("a", "2027-01-07", 200)], "PKR")[0]?.total).toBe(
       15300,

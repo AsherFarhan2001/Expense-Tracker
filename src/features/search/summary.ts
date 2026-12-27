@@ -1,5 +1,5 @@
 import { amountIn } from "@/features/expenses/ledger";
-import { monthKeyOf, type DateKey, type MonthKey } from "@/lib/dates";
+import { payMonthOf, type DateKey, type MonthKey } from "@/lib/dates";
 import type { Currency } from "@/lib/money";
 import type { ItemMatch, SearchRow } from "./types";
 
@@ -12,7 +12,7 @@ export function groupByMonth(
 ): MonthGroup[] {
   const groups: MonthGroup[] = [];
   for (const row of rows) {
-    const month = monthKeyOf(row.spentOn);
+    const month = payMonthOf(row.spentOn);
     let group = groups.at(-1);
     if (group?.month !== month) {
       group = { month, total: 0, rows: [] };

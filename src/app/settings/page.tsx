@@ -12,7 +12,12 @@ import { getRateForDay, LIVE_SOURCE } from "@/features/currency/rates";
 import { getCatalog } from "@/features/expenses/queries";
 import { PreferencesForm } from "@/features/settings/components/preferences-form";
 import { getSettings } from "@/features/settings/queries";
-import { formatMonthLabel, formatShortDate, todayInQatar } from "@/lib/dates";
+import {
+  formatMonthLabel,
+  formatShortDate,
+  MONTH_START_DAY,
+  todayInQatar,
+} from "@/lib/dates";
 import { formatRate } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -102,7 +107,8 @@ async function SettingsContent() {
         <Panel title="How items work">
           <CatalogLegend />
           <p className="mt-3 text-sm text-muted-foreground">
-            Tracking started in {formatMonthLabel(settings.startMonth)}.
+            Tracking started in {formatMonthLabel(settings.startMonth)}. Each
+            month starts on the {MONTH_START_DAY}th.
           </p>
         </Panel>
       </aside>

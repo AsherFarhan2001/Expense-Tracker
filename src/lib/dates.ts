@@ -1,9 +1,14 @@
 // Calendar helpers. Months are "YYYY-MM" keys and days are "YYYY-MM-DD" keys,
 // always interpreted in Asia/Qatar (UTC+3, no DST). Servers run in UTC, so
 // never derive "today" or "this month" from Date getters directly.
+//
+// A month starts on the 30th, not on the 1st: "2027-01" is 30 Dec – 29 Jan.
 
 export type MonthKey = string;
 export type DateKey = string;
+
+/** The next month starts on this day, once the salary is in. */
+export const MONTH_START_DAY = 30;
 
 export const QATAR_TIME_ZONE = "Asia/Qatar";
 
@@ -40,17 +45,36 @@ export function addMonths(key: MonthKey, delta: number): MonthKey {
   return `${Math.floor(index / 12)}-${pad2((index % 12) + 1)}`;
 }
 
-/** Half-open range [start, end) of calendar days in the month. */
+/** The start day in the month before, or the 1st when that month is too short (February). */
+function firstDayOfMonth(key: MonthKey): DateKey {
+  const before = addMonths(key, -1);
+  const { year, month } = parseMonth(before);
+  return daysInMonth(year, month) >= MONTH_START_DAY
+    ? `${before}-${pad2(MONTH_START_DAY)}`
+    : `${key}-01`;
+}
+
+/** Half-open range [start, end) of the days in the month: 30th to 29th. */
 export function monthBounds(key: MonthKey): { start: DateKey; end: DateKey } {
-  return { start: `${key}-01`, end: `${addMonths(key, 1)}-01` };
+  return {
+    start: firstDayOfMonth(key),
+    end: firstDayOfMonth(addMonths(key, 1)),
+  };
 }
 
 export function lastDayOfMonth(key: MonthKey): DateKey {
   const { year, month } = parseMonth(key);
-  return `${key}-${pad2(daysInMonth(year, month))}`;
+  return `${key}-${pad2(Math.min(MONTH_START_DAY - 1, daysInMonth(year, month)))}`;
 }
 
-export function monthKeyOf(date: DateKey): MonthKey {
+/** The month a day counts in: from the start day on, it's the next one. */
+export function payMonthOf(date: DateKey): MonthKey {
+  const month = calendarMonthOf(date);
+  return Number(date.slice(8)) >= MONTH_START_DAY ? addMonths(month, 1) : month;
+}
+
+/** The month printed on the calendar. For expenses use `payMonthOf`. */
+export function calendarMonthOf(date: DateKey): MonthKey {
   return date.slice(0, 7);
 }
 
@@ -84,7 +108,7 @@ export function todayInQatar(now: Date = new Date()): DateKey {
 }
 
 export function currentMonthKey(now: Date = new Date()): MonthKey {
-  return monthKeyOf(todayInQatar(now));
+  return payMonthOf(todayInQatar(now));
 }
 
 /** Qatar is UTC+3 all year (no daylight saving). */
@@ -99,9 +123,9 @@ export function msUntilNextQatarDay(now: Date = new Date()): number {
 
 /** Today if it falls in the month, else the month's first (future) or last (past) day. */
 export function defaultEntryDate(month: MonthKey, today: DateKey): DateKey {
-  const todayMonth = monthKeyOf(today);
+  const todayMonth = payMonthOf(today);
   if (todayMonth === month) return today;
-  return todayMonth < month ? `${month}-01` : lastDayOfMonth(month);
+  return todayMonth < month ? monthBounds(month).start : lastDayOfMonth(month);
 }
 
 function utcDate(key: DateKey): Date {
@@ -129,6 +153,11 @@ export function formatShortDate(date: DateKey): string {
   }).format(utcDate(date));
 }
 
+/** "2027-01" → "30 Dec – 29 Jan" */
+export function formatMonthDays(key: MonthKey): string {
+  return `${formatShortDate(monthBounds(key).start)} – ${formatShortDate(lastDayOfMonth(key))}`;
+}
+
 /** "2026-12-05" → "Sat" */
 export function formatWeekday(date: DateKey): string {
   return new Intl.DateTimeFormat("en-GB", {
@@ -153,15 +182,20 @@ export function weekdayOf(date: DateKey): number {
   return utcDate(date).getUTCDay();
 }
 
+function nextDay(date: DateKey): DateKey {
+  const next = utcDate(date);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
+}
+
 /** The month as Sunday-first weeks of 7 cells; days outside the month are null. */
 export function calendarWeeks(month: MonthKey): (DateKey | null)[][] {
-  const { year, month: monthNumber } = parseMonth(month);
-  const days = daysInMonth(year, monthNumber);
+  const { start, end } = monthBounds(month);
   const cells: (DateKey | null)[] = Array.from(
-    { length: weekdayOf(`${month}-01`) },
+    { length: weekdayOf(start) },
     () => null,
   );
-  for (let day = 1; day <= days; day++) cells.push(`${month}-${pad2(day)}`);
+  for (let day = start; day < end; day = nextDay(day)) cells.push(day);
   while (cells.length % 7 !== 0) cells.push(null);
 
   const weeks: (DateKey | null)[][] = [];

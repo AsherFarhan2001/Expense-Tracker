@@ -46,8 +46,8 @@ describe("month data", () => {
   it("returns only the month's live entries with totals that update on add/delete/restore", async () => {
     await add("Uber", "25", "2026-12-03");
     const lunch = await add("Lunch", "18.50", "2026-12-04");
-    await add("Uber", "30", "2027-01-02"); // other month
-    await add("Uber", "20", "2026-11-30"); // previous month
+    await add("Uber", "30", "2026-12-30"); // January starts on the 30th
+    await add("Uber", "20", "2026-11-29"); // previous month
 
     let data = await getMonthData(testDb.db, "2026-12");
     expect(data.entries).toHaveLength(2);

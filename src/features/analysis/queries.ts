@@ -6,9 +6,16 @@ import {
   addMonths,
   monthBounds,
   monthsBetween,
+  MONTH_START_DAY,
   type MonthKey,
 } from "@/lib/dates";
 import type { ItemTotals, MonthTotal } from "./compare";
+
+/**
+ * `payMonthOf` in SQL: from the start day on, an expense counts in the next month.
+ * The day is inlined because Postgres won't match a parameter between SELECT and GROUP BY.
+ */
+const payMonth = sql<string>`to_char(case when extract(day from ${expenses.spentOn}) >= ${sql.raw(String(MONTH_START_DAY))} then date_trunc('month', ${expenses.spentOn}) + interval '1 month' else ${expenses.spentOn} end, 'YYYY-MM')`;
 
 /** Totals for every month in [from, to], including months with no spending. */
 export async function getMonthlyTotals(
@@ -18,10 +25,9 @@ export async function getMonthlyTotals(
 ): Promise<MonthTotal[]> {
   const start = monthBounds(from).start;
   const end = monthBounds(to).end;
-  const month = sql<string>`to_char(${expenses.spentOn}, 'YYYY-MM')`;
   const rows = await db
     .select({
-      month,
+      month: payMonth,
       qar: sql<string>`sum(${expenses.amountQarMinor})`,
       pkr: sql<string>`sum(${expenses.amountPkrMinor})`,
       count: sql<number>`count(*)::int`,
@@ -34,7 +40,7 @@ export async function getMonthlyTotals(
         lt(expenses.spentOn, end),
       ),
     )
-    .groupBy(month);
+    .groupBy(payMonth);
 
   const byMonth = new Map(rows.map((r) => [r.month, r]));
   return monthsBetween(from, to).map((key) => {

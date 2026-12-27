@@ -11,7 +11,7 @@ import { getMonthlyTotals } from "@/features/analysis/queries";
 import { DisplayCurrencyToggle } from "@/features/settings/components/display-currency-toggle";
 import { getSettings } from "@/features/settings/queries";
 import { navigableRange } from "@/features/settings/range";
-import { formatMonthLabel, monthKeyOf, todayInQatar } from "@/lib/dates";
+import { formatMonthLabel, payMonthOf, todayInQatar } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "History" };
 
@@ -82,7 +82,7 @@ async function HistoryContent() {
         {newestFirst.map((m, index) => {
           const previous = newestFirst[index + 1];
           const total = m.totals[currency];
-          const isCurrent = m.month === monthKeyOf(today);
+          const isCurrent = m.month === payMonthOf(today);
           return (
             <li key={m.month}>
               <Link

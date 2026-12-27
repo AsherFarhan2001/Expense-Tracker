@@ -117,6 +117,14 @@ Phases follow `SPEC.md` §9. Each phase ended with `npm run check` and the e2e s
 - [x] `pin_attempts` table left in place, unused (no migration)
 - [ ] Optional: delete `APP_PIN_HASH` and `SESSION_SECRET` in Vercel (no longer read)
 
+## Change request: months start on the 30th (after the salary)
+
+- [x] Month rule in `lib/dates.ts`: 30th to 29th, named after the month it ends in; no schema change
+- [x] Home, month page, calendar, date limits, History, Analysis, Search and suggestions follow it; trip months stay calendar months
+- [x] Month page shows the dates the month covers; Settings mentions the rule
+- [x] Tests: unit (bounds, February, leap year, Qatar midnight), integration (month and analysis totals), E2E
+- [x] Live on the site (no migration needed)
+
 ## Open choices (defaults applied, see SPEC §10)
 
 - Extra fixed items (Kahramaa, internet, Karwa, food delivery, gym, subscriptions, money sent home…): none added; add any in Settings

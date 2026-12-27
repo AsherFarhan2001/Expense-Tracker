@@ -1,6 +1,6 @@
 # Spec: Expense Tracker (Qatar · QAR/PKR)
 
-Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expense-tracker-personal-bice.vercel.app (Vercel Hobby, functions in Frankfurt `fra1`; Neon Free via the Vercel integration, Frankfurt). Last updated: 2026-12-25
+Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expense-tracker-personal-bice.vercel.app (Vercel Hobby, functions in Frankfurt `fra1`; Neon Free via the Vercel integration, Frankfurt). Last updated: 2026-12-27
 
 > **Changes made while building** (decisions differ from the draft below where noted):
 >
@@ -18,6 +18,7 @@ Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expen
 > - 2026-11-25: the app is an **installable web app (PWA)** (story 13): web app manifest, app icons generated from the logo, iPhone home-screen title. No service worker and no offline mode: the data lives in Neon, so the app needs a connection anyway.
 > - 2026-11-28: new **Shopping** tab (story 14): one shopping list per trip (e.g. _Pakistan · March 2027_) recording what was bought, its price in PKR or QAR and an optional note. Trip shopping is **separate from monthly expenses**: it never appears in month totals, history, analysis or search. Two new tables: `trips` and `purchases`.
 > - 2026-12-25: the **PIN lock was removed** at the owner's request (story 9). The live site has no access control: anyone with the link can see, change and delete the data. Pages ask search engines not to index them, and the old `/unlock` address redirects to the home page. The `pin_attempts` table stays in the database, unused, so no migration was needed.
+> - 2026-12-27: **a month starts on the 30th**, once the salary is in, and ends on the 29th (story 15). January 2027 is 30 December – 29 January. The month is worked out from each expense's date, so there is no schema change. Trip months (story 14) are still calendar months.
 
 ## 1. Objective
 
@@ -60,8 +61,8 @@ A personal web app to record and review monthly spending while living in Qatar, 
 11. **Today and the month calendar** — The left column of the month page shows:
     - **Today's date** in Qatar time under the month name (e.g. "Today is Saturday, 21 November 2026"), on every month page.
     - A **calendar of the month being viewed**: weekday names (week starts on Sunday, the Qatari work week; Friday and Saturday shown as the weekend) and every date. Today is highlighted when it's in that month. Days with expenses show a dot, and hovering or a screen reader gives that day's total. Tapping a day opens _Add expense_ with that date filled in.
-    - It is **live**: today's date and highlight move at Qatar midnight and when the tab comes back into view, and the home page switches to the new month when a month begins.
-    - **Before tracking starts** (until 1 December 2026) the home page lists December, but the calendar shows **today's month with today highlighted**; its days are greyed out with a note saying when tracking starts.
+    - It is **live**: today's date and highlight move at Qatar midnight and when the tab comes back into view, and the home page switches to the new month when a month begins (on the 30th, story 15).
+    - **Before tracking starts** (until 30 November 2026, when December begins) the home page lists December, but the calendar shows **today's month with today highlighted**; its days are greyed out with a note saying when tracking starts.
     - On a **past month**, the calendar shows that month and a _Today_ link back to the current month.
 12. **Collapse categories** — Each category heading on the month page is a toggle (chevron + name) that hides or shows its items. Its total, share and menu stay visible while collapsed. Collapsed categories are remembered on that device (browser storage) and apply to every month.
 13. **Install as an app** — The site can be added to the phone's home screen and opens full-screen like an app (no browser bar):
@@ -73,6 +74,10 @@ A personal web app to record and review monthly spending while living in Qatar, 
     - **Items**: in a trip, record what you bought, the price paid in **PKR or QAR** (chosen per item; starts with the currency of the trip's last item, PKR for the first) and an optional note. Each item is converted at that day's rate when saved and keeps that rate, like expenses. Items can be edited; deleting one shows **Undo**.
     - **Totals**: the trip shows its total in the display currency (same QAR/PKR switch as other pages) and the item count; each item shows its price as entered and, when entered in the other currency, its converted value.
     - Trip shopping is **separate from monthly expenses**: it is not added to month totals, history, analysis or search, so a purchase is never counted twice.
+15. **Months follow the salary** — The salary arrives around the 29th, so each month runs from the **30th to the 29th** and is named after the month it ends in (30 Dec – 29 Jan is _January_).
+    - From the 30th (Qatar time) the home page opens the new month automatically, with the fixed items ready. The previous month stays one tap away and editable.
+    - The month page shows the dates the month covers, and its calendar runs over those dates.
+    - Totals, History, Analysis, Search and the "same amount every month" suggestions all use these months.
 
 ### Seed data
 
@@ -222,6 +227,7 @@ Rules baked into the model:
 - Both converted amounts are computed **once at save time** with the stored rate, so totals in either currency are plain sums and history never shifts.
 - Archiving an item/category hides it from future months; past months still show its entries.
 - Deleting a category (only after the confirmation dialog) removes it, its items and their expenses in **one SQL statement**, so it never half-finishes (the production driver has no transactions).
+- An expense's month comes from its date: day 30 or later belongs to the **next** month (`payMonthOf` in `lib/dates.ts`). February has no 30th, so March always starts on 1 March.
 - A month view shows: all active fixed items + any item that has entries in that month.
 - Purchases use the same money rules as expenses (minor units, both currencies locked to the stored rate, soft delete for Undo) but live in their own table, so no expense query ever sees them. Deleting a trip removes its purchases through the foreign key's `on delete cascade`: one statement, nothing left behind.
 
@@ -331,6 +337,7 @@ Conventions:
 - [ ] Entering **10,000 PKR** at a rate of **76.50 PKR/QAR** stores **130.72 QAR**; the QAR total includes it; switching to PKR shows 10,000 for that entry.
 - [ ] Changing or refreshing today's rate does not change any previous month's totals.
 - [ ] Navigation cannot go before December 2026; the home page opens the current month in Qatar time.
+- [ ] On 30 December 2026 the home page opens January 2027 with all fixed items at 0; an expense dated 30–31 December counts in January everywhere (month page, History, Analysis, Search), and December can still be opened and edited.
 - [ ] Analysis shows every item's this-month vs previous-month amount and change; category shares add up to 100 % of the month total; trend shows all months since Dec 2026.
 - [ ] A new category ("Pakistan") with its own items can be added, from Settings or directly on the month page; its expenses appear in the month total and in the charts.
 - [ ] Archiving an item hides it from future months; past months still show its entries and totals.

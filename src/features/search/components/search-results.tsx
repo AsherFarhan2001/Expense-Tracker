@@ -7,7 +7,7 @@ import {
   formatMonthLabel,
   formatShortDate,
   formatWeekday,
-  monthKeyOf,
+  payMonthOf,
 } from "@/lib/dates";
 import { formatMoney, type Currency } from "@/lib/money";
 import { categoryColor } from "@/lib/palette";
@@ -43,8 +43,8 @@ export function SearchResultsView({
 
   const groups = groupByMonth(results.rows, currency);
   const mixed = new Set(results.items.map((i) => i.categoryId)).size > 1;
-  const firstMonth = monthKeyOf(summary.firstDate!);
-  const lastMonth = monthKeyOf(summary.lastDate!);
+  const firstMonth = payMonthOf(summary.firstDate!);
+  const lastMonth = payMonthOf(summary.lastDate!);
   const period =
     firstMonth === lastMonth
       ? formatMonthLabel(firstMonth)

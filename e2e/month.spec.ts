@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { addForItem, dialog, expectTotal, readTotal } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/months/2026-12");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "December",
   );

@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import type { RateInfo } from "@/features/currency/types";
 import type { MonthRange } from "@/features/settings/range";
-import { formatShortDate, lastDayOfMonth } from "@/lib/dates";
+import { formatShortDate, lastDayOfMonth, monthBounds } from "@/lib/dates";
 import {
   convertMinor,
   formatMoney,
@@ -159,7 +159,7 @@ export function ExpenseDialog({
     }
   };
 
-  const dateMin = `${range.min}-01`;
+  const dateMin = monthBounds(range.min).start;
   const dateMax = lastDayOfMonth(range.max);
   const rateLabel = draft.rateEdited
     ? "your rate"

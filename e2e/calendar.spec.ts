@@ -15,6 +15,9 @@ test("shows today's date and every day of the month by weekday", async ({
     page.getByText("Today is Tuesday, 15 December 2026"),
   ).toBeVisible();
 
+  // December runs from 30 November to 29 December (months start on the 30th).
+  await expect(page.getByTestId("month-days")).toHaveText("30 Nov – 29 Dec");
+
   const calendar = page.getByRole("region", { name: "Calendar" });
   await expect(calendar.getByRole("columnheader")).toHaveText([
     "Sun",
@@ -25,7 +28,7 @@ test("shows today's date and every day of the month by weekday", async ({
     "Fri",
     "Sat",
   ]);
-  await expect(calendar.getByRole("button")).toHaveCount(31);
+  await expect(calendar.getByRole("button")).toHaveCount(30);
   await expect(
     calendar.getByRole("button", { name: /^Tuesday, 15 December 2026, today/ }),
   ).toHaveAttribute("aria-current", "date");
@@ -57,7 +60,7 @@ test("tapping a day adds an expense on that date and marks the day", async ({
 
 test.describe("before tracking starts", () => {
   test.beforeEach(async ({ page }) => {
-    // 21 November 2026, 10:00 in Qatar: tracking starts on 1 December.
+    // 21 November 2026, 10:00 in Qatar: December starts on 30 November.
     await page.clock.setFixedTime(new Date("2026-11-21T07:00:00Z"));
   });
 
@@ -77,7 +80,7 @@ test.describe("before tracking starts", () => {
     // Days before tracking starts can't take expenses.
     await expect(today).toBeDisabled();
     await expect(calendar).toContainText(
-      "Tracking starts on Tuesday, 1 December 2026.",
+      "Tracking starts on Monday, 30 November 2026.",
     );
   });
 });

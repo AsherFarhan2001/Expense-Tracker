@@ -12,6 +12,7 @@ import { useAnimatedNumber } from "@/hooks/use-animated-number";
 import {
   addMonths,
   formatLongDate,
+  formatMonthDays,
   formatMonthLabel,
   type DateKey,
   type MonthKey,
@@ -79,12 +80,15 @@ export function MonthSummary({
           {year}
         </span>
       </h1>
-      <p className="-mt-3 text-sm text-muted-foreground">
-        Today is{" "}
-        <time dateTime={today} className="font-medium text-foreground">
-          {formatLongDate(today)}
-        </time>
-      </p>
+      <div className="-mt-3 grid gap-0.5 text-sm text-muted-foreground">
+        <p data-testid="month-days">{formatMonthDays(month)}</p>
+        <p>
+          Today is{" "}
+          <time dateTime={today} className="font-medium text-foreground">
+            {formatLongDate(today)}
+          </time>
+        </p>
+      </div>
 
       <div className="grid gap-1.5">
         <p className="text-sm text-muted-foreground">

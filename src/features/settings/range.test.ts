@@ -15,15 +15,20 @@ describe("navigableRange", () => {
       max: "2027-03",
     });
   });
+
+  it("opens the new month on the 30th", () => {
+    expect(navigableRange("2026-12", "2026-12-29").max).toBe("2026-12");
+    expect(navigableRange("2026-12", "2026-12-30").max).toBe("2027-01");
+  });
 });
 
 describe("isSpendDateAllowed", () => {
   const range = { min: "2026-12", max: "2027-01" };
   it.each([
-    ["2026-11-30", false],
-    ["2026-12-01", true],
-    ["2027-01-31", true],
-    ["2027-02-01", false],
+    ["2026-11-29", false],
+    ["2026-11-30", true],
+    ["2027-01-29", true],
+    ["2027-01-30", false],
   ])("%s → %s", (date, allowed) => {
     expect(isSpendDateAllowed(date, range)).toBe(allowed);
   });
