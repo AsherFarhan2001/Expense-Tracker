@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Instrument_Sans } from "next/font/google";
 import { BRAND } from "@/components/layout/brand";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { OpenOnCurrentMonth } from "@/components/layout/open-on-current-month";
 import { SiteHeader } from "@/components/layout/site-header";
 import { THEME_INIT_SCRIPT } from "@/components/layout/theme-script";
 import { Toaster } from "@/components/ui/sonner";
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <MobileNav />
+          <OpenOnCurrentMonth />
           <Toaster
             position="bottom-center"
             offset={{ bottom: 88 }}

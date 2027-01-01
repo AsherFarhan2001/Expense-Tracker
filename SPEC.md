@@ -1,6 +1,6 @@
 # Spec: Expense Tracker (Qatar · QAR/PKR)
 
-Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expense-tracker-personal-bice.vercel.app (Vercel Hobby, functions in Frankfurt `fra1`; Neon Free via the Vercel integration, Frankfurt). Last updated: 2026-12-27
+Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expense-tracker-personal-bice.vercel.app (Vercel Hobby, functions in Frankfurt `fra1`; Neon Free via the Vercel integration, Frankfurt). Last updated: 2027-01-02
 
 > **Changes made while building** (decisions differ from the draft below where noted):
 >
@@ -19,6 +19,7 @@ Status: **Approved 2026-11-21 · Built (Phases 0–6) · Live** at https://expen
 > - 2026-11-28: new **Shopping** tab (story 14): one shopping list per trip (e.g. _Pakistan · March 2027_) recording what was bought, its price in PKR or QAR and an optional note. Trip shopping is **separate from monthly expenses**: it never appears in month totals, history, analysis or search. Two new tables: `trips` and `purchases`.
 > - 2026-12-25: the **PIN lock was removed** at the owner's request (story 9). The live site has no access control: anyone with the link can see, change and delete the data. Pages ask search engines not to index them, and the old `/unlock` address redirects to the home page. The `pin_attempts` table stays in the database, unused, so no migration was needed.
 > - 2026-12-27: **a month starts on the 30th**, once the salary is in, and ends on the 29th (story 15). January 2027 is 30 December – 29 January. The month is worked out from each expense's date, so there is no schema change. Trip months (story 14) are still calendar months.
+> - 2027-01-02: the **installed app reopens on the current month** (story 13). Phones bring an app back on the page it was left on, so it could come back on a past month.
 
 ## 1. Objective
 
@@ -69,6 +70,7 @@ A personal web app to record and review monthly spending while living in Qatar, 
     - Name "Expense Tracker", short name **"Expenses"** under the icon.
     - The icon is the logo (maroon tile with the serrated white band) at the sizes phones and desktops expect, including an Android "maskable" version that survives circle/squircle cropping and a 180 px iPhone icon.
     - Updates arrive with each deploy; there is no store and no offline mode.
+    - **Opening it shows the current month.** If it was left on a past month and comes back after 5 minutes or more, it goes to the current month. A shorter switch to another app, or an open form, stays put; other pages (History, Shopping…) and browser tabs are left alone.
 14. **Trip shopping** — A _Shopping_ tab (in the main navigation) keeps a shopping record for each visit, e.g. to Pakistan:
     - **Trips**: create one with a name (default "Pakistan") and the month of the visit (any month, past or future). The Shopping page lists trips newest month first, each with its number of items and total. A trip can be renamed or moved to another month, and deleted permanently after a confirmation that shows how many items and how much money it removes.
     - **Items**: in a trip, record what you bought, the price paid in **PKR or QAR** (chosen per item; starts with the currency of the trip's last item, PKR for the first) and an optional note. Each item is converted at that day's rate when saved and keeps that rate, like expenses. Items can be edited; deleting one shows **Undo**.
@@ -337,6 +339,7 @@ Conventions:
 - [ ] Entering **10,000 PKR** at a rate of **76.50 PKR/QAR** stores **130.72 QAR**; the QAR total includes it; switching to PKR shows 10,000 for that entry.
 - [ ] Changing or refreshing today's rate does not change any previous month's totals.
 - [ ] Navigation cannot go before December 2026; the home page opens the current month in Qatar time.
+- [ ] The installed app, left on a past month and reopened after 5 minutes or more, shows the current month; the arrows still open past months.
 - [ ] On 30 December 2026 the home page opens January 2027 with all fixed items at 0; an expense dated 30–31 December counts in January everywhere (month page, History, Analysis, Search), and December can still be opened and edited.
 - [ ] Analysis shows every item's this-month vs previous-month amount and change; category shares add up to 100 % of the month total; trend shows all months since Dec 2026.
 - [ ] A new category ("Pakistan") with its own items can be added, from Settings or directly on the month page; its expenses appear in the month total and in the charts.

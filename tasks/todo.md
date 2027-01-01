@@ -125,6 +125,13 @@ Phases follow `SPEC.md` §9. Each phase ended with `npm run check` and the e2e s
 - [x] Tests: unit (bounds, February, leap year, Qatar midnight), integration (month and analysis totals), E2E
 - [x] Live on the site (no migration needed)
 
+## Change request: the installed app reopens on the current month
+
+- [x] Left on a past month and reopened after 5+ minutes → current month; open forms, quick app switches and browser tabs stay put
+- [x] Waits for the connection when the phone wakes offline
+- [x] Tests: unit (reopen rule), E2E (resume, cold start, offline, open form, browser tab)
+- [x] Live on the site (no migration needed)
+
 ## Open choices (defaults applied, see SPEC §10)
 
 - Extra fixed items (Kahramaa, internet, Karwa, food delivery, gym, subscriptions, money sent home…): none added; add any in Settings
